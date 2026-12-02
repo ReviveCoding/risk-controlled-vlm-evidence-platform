@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from . import __version__
+from .publication import sha256_file as sha256_file
 
 
 class ProvenanceError(RuntimeError):
@@ -19,10 +20,6 @@ class ProvenanceError(RuntimeError):
 
 def sha256_bytes(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()
-
-
-def sha256_file(path: Path) -> str:
-    return sha256_bytes(path.read_bytes())
 
 
 def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:

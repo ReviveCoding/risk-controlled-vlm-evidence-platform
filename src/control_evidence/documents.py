@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import json
 import re
+from importlib import import_module
+from importlib.util import find_spec
 from pathlib import Path
+from types import ModuleType
 
-import fitz
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .publication import sha256_file
@@ -207,9 +209,14 @@ def _parse_text(document: LoadedDocument) -> list[ParsedBlock]:
     )
 
 
+def _pdf_backend() -> ModuleType:
+    # Early PyMuPDF 1.24 releases expose only the original module name.
+    return import_module("pymupdf" if find_spec("pymupdf") is not None else "fitz")
+
+
 def _parse_pdf(document: LoadedDocument, max_pages: int) -> list[ParsedBlock]:
     blocks: list[ParsedBlock] = []
-    with fitz.open(document.source_path) as pdf:
+    with _pdf_backend().open(document.source_path) as pdf:
         if pdf.needs_pass:
             raise DocumentError("encrypted PDF is not allowed")
         if pdf.page_count < 1 or pdf.page_count > max_pages:
