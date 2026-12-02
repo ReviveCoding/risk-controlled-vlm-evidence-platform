@@ -128,6 +128,12 @@ def simulate_review(
     if not 0.0 <= capacity_fraction <= 1.0:
         raise ValueError("capacity_fraction must be between zero and one")
     candidates = _validated_candidates(cases, results, allow_duplicate_case_ids=_allow_duplicate_case_ids)
+    return _review_candidates(candidates, policy, capacity_fraction, seed)
+
+
+def _review_candidates(
+    candidates: list[Candidate], policy: str, capacity_fraction: float, seed: int = 7
+) -> ReviewOutcome:
     available = sum(item.case.expected_review_minutes for item in candidates) * capacity_fraction
     if policy == "oracle":
         selected = _select_oracle_knapsack(candidates, available)
@@ -154,35 +160,6 @@ def simulate_review(
     )
 
 
-def _paired_residuals(
-    cases: list[AssessmentCase],
-    results: list[AssessmentResult],
-    champion: str,
-    challenger: str,
-    capacity_fraction: float,
-    sample_indices: np.ndarray,
-) -> tuple[float, float, bool]:
-    sampled_cases = [cases[int(index)] for index in sample_indices]
-    result_by_id = {item.case_id: item for item in results}
-    sampled_results = [result_by_id[case.case_id] for case in sampled_cases]
-    champion_outcome = simulate_review(
-        sampled_cases,
-        sampled_results,
-        policy=champion,
-        capacity_fraction=capacity_fraction,
-        _allow_duplicate_case_ids=True,
-    )
-    challenger_outcome = simulate_review(
-        sampled_cases,
-        sampled_results,
-        policy=challenger,
-        capacity_fraction=capacity_fraction,
-        _allow_duplicate_case_ids=True,
-    )
-    critical_ok = challenger_outcome.critical_error_capture + 1e-12 >= champion_outcome.critical_error_capture
-    return champion_outcome.residual_weighted_risk, challenger_outcome.residual_weighted_risk, critical_ok
-
-
 def qualify_policy(
     cases: list[AssessmentCase],
     results: list[AssessmentResult],
@@ -193,31 +170,53 @@ def qualify_policy(
     n_bootstrap: int = 1000,
     seed: int = 19,
 ) -> PolicyQualification:
+    qualification, _, _ = _qualify_with_outcomes(
+        cases,
+        results,
+        champion=champion,
+        challenger=challenger,
+        capacity_fraction=capacity_fraction,
+        n_bootstrap=n_bootstrap,
+        seed=seed,
+    )
+    return qualification
+
+
+def _qualify_with_outcomes(
+    cases: list[AssessmentCase],
+    results: list[AssessmentResult],
+    *,
+    champion: str,
+    challenger: str,
+    capacity_fraction: float,
+    n_bootstrap: int = 1000,
+    seed: int = 19,
+) -> tuple[PolicyQualification, ReviewOutcome, ReviewOutcome]:
     if not cases:
         raise ValueError("cases must not be empty")
     if n_bootstrap < 50:
         raise ValueError("n_bootstrap must be at least 50")
     if not 0.0 <= capacity_fraction <= 1.0:
         raise ValueError("capacity_fraction must be between zero and one")
-    _validated_candidates(cases, results)
+    candidates = _validated_candidates(cases, results)
+    by_id = {candidate.case.case_id: candidate for candidate in candidates}
+    # Keep unlabeled cases in the sampling population and omit them only from scoring.
+    aligned = [by_id.get(case.case_id) for case in cases]
     rng = np.random.default_rng(seed)
     differences: list[float] = []
     critical_flags: list[bool] = []
     for _ in range(n_bootstrap):
         indices = rng.integers(0, len(cases), len(cases))
-        champion_residual, challenger_residual, critical_ok = _paired_residuals(
-            cases,
-            results,
-            champion,
-            challenger,
-            capacity_fraction,
-            indices,
+        sampled = [candidate for i in indices if (candidate := aligned[int(i)]) is not None]
+        champion_sample = _review_candidates(sampled, champion, capacity_fraction)
+        challenger_sample = _review_candidates(sampled, challenger, capacity_fraction)
+        differences.append(challenger_sample.residual_weighted_risk - champion_sample.residual_weighted_risk)
+        critical_flags.append(
+            challenger_sample.critical_error_capture + 1e-12 >= champion_sample.critical_error_capture
         )
-        differences.append(challenger_residual - champion_residual)
-        critical_flags.append(critical_ok)
     low, high = np.quantile(np.asarray(differences), [0.025, 0.975])
-    full_champion = simulate_review(cases, results, policy=champion, capacity_fraction=capacity_fraction)
-    full_challenger = simulate_review(cases, results, policy=challenger, capacity_fraction=capacity_fraction)
+    full_champion = _review_candidates(candidates, champion, capacity_fraction)
+    full_challenger = _review_candidates(candidates, challenger, capacity_fraction)
     budget_respected = full_challenger.used_minutes <= (
         sum(case.expected_review_minutes for case in cases) * capacity_fraction + 1e-9
     )
@@ -230,7 +229,7 @@ def qualify_policy(
         decision = PromotionDecision.REJECT
     else:
         decision = PromotionDecision.INCONCLUSIVE_KEEP_CHAMPION
-    return PolicyQualification(
+    qualification = PolicyQualification(
         champion=champion,
         challenger=challenger,
         capacity_fraction=capacity_fraction,
@@ -246,3 +245,4 @@ def qualify_policy(
             "bootstrap_critical_nonregression_rate": round(sum(critical_flags) / len(critical_flags), 6),
         },
     )
+    return qualification, full_champion, full_challenger
