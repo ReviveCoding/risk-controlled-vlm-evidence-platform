@@ -12,7 +12,7 @@ from . import __version__
 from .decision import assess
 from .metrics import classification_metrics
 from .publication import TransactionalPublisher
-from .review import qualify_policy, simulate_review
+from .review import _qualify_with_outcomes, qualify_policy, simulate_review
 from .schemas import (
     AssessmentCase,
     AssessmentResult,
@@ -185,7 +185,7 @@ def _review_policy_stability(
         operational_results, simulation = _simulate_upstream_errors(
             cases, baseline_results, seed=simulation_seed
         )
-        qualification = qualify_policy(
+        qualification, champion, challenger = _qualify_with_outcomes(
             cases,
             operational_results,
             champion="risk",
@@ -193,10 +193,6 @@ def _review_policy_stability(
             capacity_fraction=0.2,
             n_bootstrap=n_bootstrap,
             seed=simulation_seed + 101,
-        )
-        champion = simulate_review(cases, operational_results, policy="risk", capacity_fraction=0.2)
-        challenger = simulate_review(
-            cases, operational_results, policy="risk_per_minute", capacity_fraction=0.2
         )
         scenarios.append(
             {
