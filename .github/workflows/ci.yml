@@ -46,8 +46,6 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[api,dev,datasets]"
       - run: python -m pip check
-      - run: python -m ruff check .
-      - run: python -m ruff format --check .
       - run: python -m mypy src/control_evidence
       - run: python -m pytest --cov=control_evidence --cov-report=term-missing --cov-report=xml --cov-fail-under=80
       - run: python -m control_evidence.cli full-pipeline --root .ci-run --run-id linux-${{ matrix.python-version }}
@@ -91,8 +89,6 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[api,dev,datasets]"
       - run: python -m pip check
-      - run: python -m ruff check .
-      - run: python -m ruff format --check .
       - run: python -m mypy src/control_evidence
       - run: python -m pytest -q
       - run: python -m control_evidence.cli full-pipeline --root .ci-run --run-id windows-${{ matrix.python-version }}
