@@ -100,3 +100,20 @@ def test_review_inputs_are_validated():
             capacity_fraction=0.2,
             n_bootstrap=10,
         )
+
+
+def test_oracle_is_only_a_reference_and_respects_fractional_minutes():
+    import pytest
+
+    from control_evidence.review import simulate_review
+
+    cases, results = _fixture(error_risk=0.9, correct_risk=0.1, error_criticality=3, correct_criticality=1)
+    for champion, challenger in [("risk", "oracle"), ("oracle", "risk")]:
+        with pytest.raises(ValueError, match="evaluation-only"):
+            qualify_policy(cases, results, champion=champion, challenger=challenger, capacity_fraction=0.2)
+    cases[0].expected_review_minutes = 1.04
+    cases[1].expected_review_minutes = 0.96
+    cases[1].criticality = 1
+    outcome = simulate_review(cases[:2], results[:2], policy="oracle", capacity_fraction=0.5)
+    assert outcome.used_minutes == 0.96
+    assert outcome.selected_case_ids == [cases[1].case_id]
