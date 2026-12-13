@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
+from decimal import Decimal
 
 import numpy as np
 
@@ -79,41 +80,26 @@ def _validated_candidates(
     ]
 
 
-def _select_oracle_knapsack(candidates: list[Candidate], available_minutes: float) -> list[Candidate]:
-    """Maximize realized weighted-error capture under a tenth-minute budget.
+def _minutes(item: Candidate) -> Decimal:
+    return Decimal(str(item.case.expected_review_minutes))
 
-    This is an evaluation-only upper bound. It uses gold error labels and must
-    never be used as an operational routing policy.
-    """
 
-    scale = 10
-    capacity = max(0, int(round(available_minutes * scale)))
-    # value, used capacity, selected bit mask
-    best: list[tuple[float, int, int] | None] = [None] * (capacity + 1)
-    best[0] = (0.0, 0, 0)
+def _select_oracle_knapsack(candidates: list[Candidate], available_minutes: Decimal) -> list[Candidate]:
+    """Evaluation-only upper bound. Keep the cheapest subset at each captured integer criticality."""
+    # Index by captured value (at most five per error), so cost precision
+    # does not determine memory usage. A mask preserves bootstrap duplicates.
+    best = {0: (Decimal(0), 0)}
     for index, candidate in enumerate(candidates):
-        weight = max(1, int(round(candidate.case.expected_review_minutes * scale)))
-        value = candidate.weighted_error
-        if weight > capacity or value <= 0:
+        if not candidate.error:
             continue
-        bit = 1 << index
-        for budget in range(capacity, weight - 1, -1):
-            prior = best[budget - weight]
-            if prior is None:
-                continue
-            proposed = (prior[0] + value, prior[1] + weight, prior[2] | bit)
-            current = best[budget]
-            if (
-                current is None
-                or proposed[0] > current[0] + 1e-12
-                or (abs(proposed[0] - current[0]) <= 1e-12 and proposed[1] < current[1])
-            ):
-                best[budget] = proposed
-    winner = max(
-        (item for item in best if item is not None),
-        key=lambda item: (item[0], -item[1], -item[2]),
-    )
-    return [candidate for index, candidate in enumerate(candidates) if winner[2] & (1 << index)]
+        minutes = _minutes(candidate)
+        for value, (cost, mask) in list(best.items()):
+            new_value = value + candidate.case.criticality
+            proposed = (cost + minutes, mask | (1 << index))
+            if proposed[0] <= available_minutes and (new_value not in best or proposed < best[new_value]):
+                best[new_value] = proposed
+    mask = best[max(best)][1]
+    return [item for i, item in enumerate(candidates) if mask & (1 << i)]
 
 
 def simulate_review(
@@ -134,18 +120,20 @@ def simulate_review(
 def _review_candidates(
     candidates: list[Candidate], policy: str, capacity_fraction: float, seed: int = 7
 ) -> ReviewOutcome:
-    available = sum(item.case.expected_review_minutes for item in candidates) * capacity_fraction
+    available = sum(map(_minutes, candidates), Decimal(0)) * Decimal(str(capacity_fraction))
     if policy == "oracle":
         selected = _select_oracle_knapsack(candidates, available)
-        used = sum(item.case.expected_review_minutes for item in selected)
+        used = sum(map(_minutes, selected), Decimal(0))
     else:
         selected = []
-        used = 0.0
+        used = Decimal(0)
         for item in _rank(candidates, policy, seed):
-            minutes = item.case.expected_review_minutes
-            if used + minutes <= available + 1e-9:
+            minutes = _minutes(item)
+            if used + minutes <= available:
                 selected.append(item)
                 used += minutes
+    if used > available:
+        raise ValueError("Selected reviews exceed the available budget")
     before = sum(item.weighted_error for item in candidates)
     captured = sum(item.weighted_error for item in selected)
     critical_errors = sum(1 for item in candidates if item.error and item.case.criticality >= 3)
@@ -154,7 +142,7 @@ def _review_candidates(
         policy=policy,
         capacity_fraction=capacity_fraction,
         selected_case_ids=[item.case.case_id for item in selected],
-        used_minutes=round(used, 6),
+        used_minutes=float(used),
         residual_weighted_risk=round(before - captured, 6),
         critical_error_capture=round(captured_critical / critical_errors, 6) if critical_errors else 1.0,
     )
@@ -192,6 +180,9 @@ def _qualify_with_outcomes(
     n_bootstrap: int = 1000,
     seed: int = 19,
 ) -> tuple[PolicyQualification, ReviewOutcome, ReviewOutcome]:
+    operational = {"risk", "risk_per_minute", "criticality", "random"}
+    if champion not in operational or challenger not in operational:
+        raise ValueError("Qualification requires operational policies. The oracle is evaluation-only.")
     if not cases:
         raise ValueError("cases must not be empty")
     if n_bootstrap < 50:
