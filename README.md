@@ -70,9 +70,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\RUN_LEARNED_RISK_ROUTING.p
 
 The qualification workflow runs static checks, type checks, tests, the held-out routing experiment, promotion gates, and artifact validation.
 
+### Check review constraints independently
+
+From the repository root with Python 3.11 to 3.13, run the review and risk-bound tests without starting the routing experiment.
+
+```sh
+python -m pip install -e ".[api,dev,datasets]"
+python -m pytest -q tests/test_review_qualification.py tests/test_risk_gate_exact.py
+```
+
+Review capacity is a fraction of total expected review minutes between 0 and 1. Case and result IDs must match. Policy qualification requires at least 50 bootstrap draws. The [qualification tests](tests/test_review_qualification.py) cover promotion, rejection and retention of the existing policy.
+
 ## Final Evidence
 
-Public-safe final evidence is available in `reports/final_run/`:
+The [published run](reports/final_run/README.md) includes the [model card](reports/final_run/model_card.md) and [checksums](reports/final_run/SHA256SUMS.txt). Compare a new run against these records at the same 20% review capacity.
 
 - `public_evidence_summary.json`
 - `baseline_metrics.json`
