@@ -18,3 +18,13 @@ Validated local status:
 - GitHub-hosted exact-commit, native Windows, Docker-runtime, and GPU qualification remain pending.
 
 Final operational verdict: `CONDITIONALLY_QUALIFIED` until Q4 GitHub evidence and other claimed platform gates are executed.
+
+## Technical report · 25 December 2026
+
+Routing document errors under a reviewer-time constraint
+
+A case with a high probability of error need not be the best use of a reviewer. The loss prevented, probability of correction and duration of the review all affect that decision.
+
+[PDF](TECHNICAL_REPORT.pdf) · [LaTeX source](TECHNICAL_REPORT.tex) · [Short report](TECHNICAL_REPORT.md)
+
+Build the PDF from the repository root with two runs of `pdflatex TECHNICAL_REPORT.tex`.
