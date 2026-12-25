@@ -109,3 +109,5 @@ Raw model binaries and held-out prediction records are intentionally excluded fr
 ## Scope and Claim Boundary
 
 The results demonstrate improved risk-routing allocation against a frozen handcrafted baseline on a synthetic group-held-out operational-error benchmark. They do not claim improved real-world VLM accuracy, production deployment, or customer-facing impact.
+
+[Technical report](TECHNICAL_REPORT.md)
