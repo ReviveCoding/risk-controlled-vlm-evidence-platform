@@ -16,27 +16,33 @@
 \setlength{\tabcolsep}{4.5pt}
 \raggedbottom
 \setlength{\emergencystretch}{3em}
-\newcommand{\sub}[1]{\par\medskip{\large\bfseries\sffamily\color{Ink}#1\par}\nobreak}
+\newcommand{\sub}[1]{\subsection{#1}}
 \newcommand{\kicker}[1]{{\sffamily\bfseries\small\color{Teal}#1\par}\nobreak}
-\newcommand{\chaptertitle}[2]{\newpage\pdfbookmark[0]{#2}{part\thepage}\kicker{#1}\vspace{1pt}{\raggedright\color{Ink}\sffamily\fontsize{21}{24}\selectfont\bfseries #2\par}\vspace{5pt}}
+
 \newcommand{\mathline}[1]{\par\begingroup
 \setlength{\fboxsep}{9pt}\sbox0{$\displaystyle #1$}
 \colorbox{Mist}{\makebox[\dimexpr\linewidth-2\fboxsep\relax][c]{\color{Ink}\ifdim\wd0>.92\linewidth\resizebox{.92\linewidth}{!}{\usebox0}\else\usebox0\fi}}\par\endgroup}
 \newcommand{\entry}[2]{\par\noindent\hangindent=2.7em\hangafter=1\makebox[2.7em][l]{\textsf{\bfseries\color{Muted}#1}}#2\par}
+\setcounter{secnumdepth}{1}
+\clubpenalty=7000\widowpenalty=7000\displaywidowpenalty=7000
 \makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{0pt}{-2.6ex plus -.6ex minus -.1ex}{.7ex}{\raggedright\color{Ink}\LARGE\sffamily\bfseries}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{0pt}{-1.6ex plus -.2ex}{.2ex}{\raggedright\color{Teal}\large\sffamily\bfseries}}
 \def\ps@research{\def\@oddhead{\hbox to\textwidth{\color{Teal}\rule{15pt}{3pt}\hspace{7pt}\small\sffamily\bfseries RESEARCH\hfill\color{Muted}\footnotesize risk-controlled-vlm-evidence-platform}}
 \def\@oddfoot{\hbox to\textwidth{\sffamily\footnotesize\color{Muted}Jinwoo Bae\hfill Technical report\quad\textcolor{Teal}{\bfseries\thepage}}}
 \let\@evenhead\@oddhead\let\@evenfoot\@oddfoot}
 \makeatother
 \pagestyle{research}
 \begin{document}
+
+
 \color{Ink}
 \linespread{1.075}\selectfont
 
 
 \pdfbookmark[0]{Routing document errors under a reviewer-time constraint}{opening}
 
-\kicker{01\quad RESEARCH QUESTION}
+\kicker{RESEARCH QUESTION}
 
 {\raggedright\fontsize{25}{28}\selectfont\sffamily\bfseries Routing document errors under a reviewer-time constraint\par}
 
@@ -46,11 +52,11 @@
 
 Reviewing one difficult case can consume the time needed for several easy ones. The routing study therefore allocates 20\% of expected reviewer minutes. It compares the downstream errors left after review, allowing the two systems to send different numbers of cases to a reviewer.
 
-\sub{Main finding}
+\textsf{\bfseries\color{Teal}Principal finding.}\enspace
 
 A case with a high probability of error need not be the best use of a reviewer. The loss prevented, probability of correction and duration of the review all affect that decision.
 
-\sub{Model and split}
+\section{Model and split}
 
 The synthetic benchmark separates scenario families into 3,600 training cases, 1,080 calibration cases and 1,080 held-out cases. The candidate fits histogram gradient boosting to observable evidence and context. It excludes the frozen rule score, group, gold status and upstream error from the feature set. Isotonic calibration uses only calibration families. The reference ranks risk from handcrafted evidence.
 
@@ -65,11 +71,25 @@ Rule versus learned router & Harm at 20\% of reviewer minutes & Synthetic holdou
 \bottomrule
 \end{tabular}\par\endgroup
 
-\vfill{\small\sffamily\color{Muted}Source revision\quad\href{https://github.com/ReviveCoding/risk-controlled-vlm-evidence-platform/tree/0920898349b9fbd065620d69f14d25704b775ec2}{\texttt{0920898349b9}}\hfill Recorded evidence \enspace 2\quad Analysis \enspace 3\quad Audit \enspace 4\par}
+
 
 \normalsize
 
-\chaptertitle{02\quad EVIDENCE}{Experimental record}
+
+
+\section{Allocating a finite number of reviewer minutes}
+
+The study fixes seed 701 and partitions 5,760 synthetic cases into 3,600 fitting, 1,080 calibration and 1,080 holdout examples. A histogram gradient-boosting model estimates upstream error from observable evidence and context. Isotonic calibration uses separate families. Keeping the rule score, family label and upstream truth out of the feature set prevents direct access to the comparator and scoring label.
+
+\subsection{Case value under review}
+
+For case $i$, let $p_i$ be the probability of an upstream error, $h_i$ its harm, $\rho_i$ the probability that a reviewer corrects it and $c_i$ the expected review minutes. If review can introduce an error on an initially correct case with probability $\nu_i$ and harm $g_i$, its expected avoided cost is
+
+\mathline{v_i=p_i h_i\rho_i-(1-p_i)g_i\nu_i,\qquad \max_{a_i\in\{0,1\}}\sum_i a_i v_i\quad\text{subject to}\quad\sum_i a_i c_i\leq B .}
+
+The simplified value $p_i h_i$ assumes perfect correction without additional error. With divisible work, exchanging a minute assigned to a lower $v_i/c_i$ for one with a higher ratio proves the density rule. A whole-case choice is a knapsack problem. For example, with ten minutes and three cases of durations six, five and five and values 13, 10 and 10, the highest ratio takes six minutes and leaves four unused. The two smaller cases achieve 20.
+
+\section{Results for the specified comparison}
 
 \begingroup 
 
@@ -99,7 +119,39 @@ The 7.36-point gain in critical capture accompanies a 1.02-point increase in cov
 
 \endgroup
 
-\chaptertitle{03\quad ANALYSIS}{Why ranking error probability can waste reviewer time}
+
+
+\section{What changes across capacity levels}
+
+\par\begingroup\sffamily\footnotesize\setlength{\parskip}{0pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.15\dimexpr\linewidth-54pt\relax}>{\raggedright\arraybackslash}p{0.14\dimexpr\linewidth-54pt\relax}>{\raggedright\arraybackslash}p{0.16\dimexpr\linewidth-54pt\relax}>{\raggedright\arraybackslash}p{0.14\dimexpr\linewidth-54pt\relax}>{\raggedright\arraybackslash}p{0.11\dimexpr\linewidth-54pt\relax}>{\raggedright\arraybackslash}p{0.14\dimexpr\linewidth-54pt\relax}>{\raggedright\arraybackslash}p{0.16\dimexpr\linewidth-54pt\relax}@{}}
+\toprule
+\bfseries\color{Teal} Policy & \bfseries\color{Teal} Budget & \bfseries\color{Teal} Reviewed & \bfseries\color{Teal} Minutes & \bfseries\color{Teal} Risk & \bfseries\color{Teal} Critical & \bfseries\color{Teal} Auto error \\
+\midrule
+Rule & 5.00\% & 53 & 400.0 & 1011 & 10.82\% & 31.74\% \\
+Rule & 10.00\% & 104 & 801.0 & 901 & 19.91\% & 29.61\% \\
+Rule & 20.00\% & 213 & 1604.0 & 660 & 41.56\% & 24.57\% \\
+Rule & 30.00\% & 320 & 2405.0 & 508 & 54.11\% & 21.45\% \\
+Rule & 40.00\% & 420 & 3208.0 & 407 & 63.20\% & 19.24\% \\
+Learned & 5.00\% & 49 & 401.0 & 989 & 12.12\% & 31.33\% \\
+Learned & 10.00\% & 99 & 801.0 & 841 & 26.41\% & 28.95\% \\
+Learned & 20.00\% & 202 & 1603.0 & 593 & 48.92\% & 24.49\% \\
+Learned & 30.00\% & 304 & 2405.0 & 432 & 62.77\% & 20.23\% \\
+Learned & 40.00\% & 423 & 3207.0 & 326 & 71.86\% & 17.35\% \\
+\bottomrule
+\end{tabular}\par\endgroup
+
+Budget is the share of available minutes. Critical is the capture rate for critical errors and auto error is the false-greenlight rate among cases passed automatically under the stored rule. At 20\% the rule consumes 1,604 of 1,604.4 available minutes and reviews 213 cases. The learned router consumes 1,603 minutes and reviews 202. The corresponding mean times are about 7.53 and 7.94 minutes. A fixed case-count comparison would erase this difference.
+
+The learned policy reduces residual risk by 248 units between 10\% and 20\%, then by 161 between 20\% and 30\% and 106 between 30\% and 40\%. The first of these increments buys about 0.309 units of risk reduction per additional minute. The last buys about 0.132. These are observed secant slopes of this policy's budget curve. They do not prove that a different assignment could not do better at 30\%.
+
+\subsection{Timing and validation}
+
+The learned model's final single-case latency has median 1.6431 ms, p95 1.86947 ms and p99 1.98948 ms. For a batch of 128 the p95 is 4.93092 ms. Dividing by 128 gives approximately 0.0385 ms per case of throughput cost at that batch duration. It excludes time spent waiting for a batch and cannot replace the single-request percentile.
+
+The archived comparison uses 1,000 paired bootstrap samples. At each resample the capacity is a time fraction. Recompute that budget from the sampled workload when replaying the policy, or state explicitly that the assignments are frozen. The two procedures estimate variability of a reallocated queue and of a fixed decision list respectively.
+
+\section{Why ranking error probability can waste reviewer time}
 
 For case $i$ let $v_i$ be the expected reduction in weighted harm from review and $t_i>0$ its expected duration. Suppose reviews can be divided fractionally and expected benefits add. The allocation $x_i$ spends at most $T$ minutes.
 
@@ -129,33 +181,53 @@ For the fractional relaxation there is an optimum that fills cases in decreasing
 
 Suppose A averts six weighted units and B averts four in two minutes. At three minutes A ties B. Above three minutes B has higher density. These inputs illustrate the relaxation. The observed 67-unit change is measured on the complete held-out queue.
 
-\chaptertitle{04\quad VERIFICATION}{Replaying a capacity constraint}
+
+
+\section{Experimental design and earlier evidence}
+
+\subsection{Review policy and the source of risk labels}
+
+{\small\sffamily\color{Muted}A1, pp. 4, 5, 6, 7\par}\nopagebreak
+
+The operational question is: given finite reviewer minutes, which cases should be escalated so that the risk remaining in the automated path is minimized? This differs from an ordinary classification objective because the policy is evaluated under a fixed review-capacity constraint and must preserve specified safety and latency conditions.
+
+The routing policy ranks cases by predicted upstream-error risk, sends the highest-priority cases to human review within a reviewer-time budget, and measures residual weighted risk among cases that remain automated. Critical-error capture, false-greenlight behavior, calibration, review-budget adherence, and latency are evaluated alongside ranking quality.
+
+The platform separates evidence validity, decision semantics, risk routing, capacity allocation, and publication integrity. This separation is a substantive differentiator: it prevents an uncertain model score from silently bypassing source validation, conflict rules, or publication controls.
+
+The baseline is a frozen handcrafted risk score followed by isotonic calibration. The candidate is a HistGradientBoostingClassifier followed by isotonic calibration. Both policies are evaluated under the same reviewer-minute capacity and held-out benchmark design.
+
+The synthetic benchmark has 5,760 total cases: 3,600 training, 1,080 calibration, and 1,080 held-out. The held-out families are exception\_\allowbreak{}edge, long\_\allowbreak{}context\_\allowbreak{}mixed, and mixed\_\allowbreak{}ood, with 360 cases per family. The selected operating point allocates 20\% of total expected review minutes to human review. The paired bootstrap uses 1,000 resamples.
+
+\subsection{How the holdout was used}
+
+{\small\sffamily\color{Muted}A1, pp. 8, 9, 11\par}\nopagebreak
+
+The paired bootstrap estimate for candidate minus baseline residual weighted risk was -74.768 using 1,000 bootstrap samples, with a 95\% confidence interval of [-133.0, -13.95]. The interval excludes zero, satisfying the predeclared primary uncertainty gate within the synthetic benchmark.
+
+Aggregate improvement does not remove the need to inspect held-out subgroups. The candidate has its largest routing benefit on long\_\allowbreak{}context\_\allowbreak{}mixed and its smallest benefit on mixed\_\allowbreak{}ood. False-greenlight behavior also varies by slice.
+
+Predefined gates cover ranking, calibration, residual risk, capture, false-greenlight, latency, budget, and uncertainty.
+
+\section{Reproducing the comparison}
 
 \kicker{Audit unit\quad scenario family}
 
 Reconstruct expected minutes from the policy inputs available before review. Audit the final item at the budget boundary, then recompute residual loss on all 1,080 cases. Pair both policies within the same resampled scenario families if estimating transfer across families.
 
-\sub{Statistical considerations}
-
-A fixed threshold and a fixed workload answer different questions. Let $a_i$ be the review decision, $c_i$ the required capacity and $h_i$ the loss associated with an unresolved case. If $u_i$ is the fraction of that loss prevented by review, a simple accounting check is
-
-\mathline{\sum_i a_i c_i\le B,\qquad H=\sum_i h_i(1-a_i u_i).}
-
-With identical costs, constant unit benefit and perfect review, the score reduces to the count of missed positives. Unequal stakes or review durations break this equivalence. The expression also omits interactions between cases. When service delay alters later outcomes, use the recorded replay to measure those interactions.
-
-To check stability near the boundary, rebuild the queue from the scores using the stored tie rule. Log the last admitted and first excluded case. Reapply the capacity rule in each new cohort if service is allocated by rank. Holding the previously selected records fixed instead estimates performance conditional on that historical selection.
-
 \sub{Which evidence to reproduce}
 
 Use the final-run JSON files for latency. The earlier experiment narrative reports a different timing measurement. Both measurements place the candidate below the 25 ms routing limit. Recompute the risk change at the specified reviewer budget and compare each criterion with the promotion record. The learned policy qualified on synthetic operational errors. A study of upstream document understanding would require independent labels and model outputs from that workload.
 
-\chaptertitle{05\quad SOURCES}{Evidence and references}
 
-\sub{risk-controlled-vlm-evidence-platform}
 
-{\small\sffamily\color{Muted}The repository links below identify the evidence revision. The additional calculations on pages 2 and 3 use the stated inputs and assumptions.\par}
+\section{Study records and references}
+
+\subsection{Source files at the evidence revision}
 
 \begingroup\small\raggedright
+
+
 
 \entry{R1}{\href{https://github.com/ReviveCoding/risk-controlled-vlm-evidence-platform/blob/0920898349b9fbd065620d69f14d25704b775ec2/README.md}{Project documentation}}
 
@@ -167,13 +239,25 @@ Use the final-run JSON files for latency. The earlier experiment narrative repor
 
 \entry{R5}{\href{https://github.com/ReviveCoding/risk-controlled-vlm-evidence-platform/blob/0920898349b9fbd065620d69f14d25704b775ec2/reports/final_run/promotion_gate.json}{reports/\allowbreak{}final\_\allowbreak{}run/\allowbreak{}promotion\_\allowbreak{}gate.json}}
 
+
+
+\entry{A1}{Jinwoo Bae. \emph{Risk-Controlled VLM Evidence Platform}. Author archive. Page references identify the material adapted in the experimental account.}
+
 \endgroup
 
-\sub{Methods and data}
+\subsection{Methods and data}
+
+
 
 Selective prediction [M1] measures performance at a given coverage. Rejection costs [M2] and probabilistic scoring [M3] inform the routing calculation. Here two policies can attain different coverage at the same minute budget.
 
+
+
+\textsf{\color{Teal}[S1]} The cost-sensitive ranking question requires both the probability of error and its consequences under review.
+
 \begingroup\small\raggedright
+
+
 
 \entry{M1}{\href{https://arxiv.org/abs/1705.08500}{Yonatan Geifman, Ran El-Yaniv (2017). Selective Classification for Deep Neural Networks. arXiv 1705.08500.}}
 
@@ -181,9 +265,15 @@ Selective prediction [M1] measures performance at a given coverage. Rejection co
 
 \entry{M3}{\href{https://journals.ametsoc.org/view/journals/mwre/78/1/1520-0493_1950_078_0001_vofeit_2_0_co_2.xml}{G. Brier (1950). Verification of Forecasts Expressed in Terms of Probability. Monthly Weather Review 78, 1-3.}}
 
+
+
+\entry{S1}{\href{https://www.ijcai.org/Proceedings/01/Papers/133.pdf}{Charles Elkan (2001). The foundations of cost-sensitive learning. IJCAI, 973-978.}}
+
 \endgroup
 
-\vfill\textcolor{Teal}{\rule{\linewidth}{.5pt}}
+\medskip\textcolor{Teal}{\rule{\linewidth}{.5pt}}
+
+
 
 {\small\sffamily\href{https://github.com/ReviveCoding/risk-controlled-vlm-evidence-platform}{ReviveCoding / risk-controlled-vlm-evidence-platform}\par}
 

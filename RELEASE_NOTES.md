@@ -25,6 +25,8 @@ Routing document errors under a reviewer-time constraint
 
 A case with a high probability of error need not be the best use of a reviewer. The loss prevented, probability of correction and duration of the review all affect that decision.
 
+The expanded edition includes “Allocating a finite number of reviewer minutes” and the supporting calculations (6 pages).
+
 [PDF](TECHNICAL_REPORT.pdf) · [LaTeX source](TECHNICAL_REPORT.tex) · [Short report](TECHNICAL_REPORT.md)
 
 Build the PDF from the repository root with two runs of `pdflatex TECHNICAL_REPORT.tex`.
