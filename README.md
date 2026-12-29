@@ -60,7 +60,7 @@ At a 20% human-review capacity:
 | Critical-error capture | 41.6% | 48.9% |
 | Single-case p95 routing latency | 0.05 ms | 1.87 ms |
 
-The learned router reduced held-out residual weighted risk by 10.2% and increased critical-error capture by 7.4 percentage points. The paired bootstrap estimate of the residual-risk difference was -74.8 with a 95% confidence interval of [-133.0, -13.95].
+The learned router reduced held-out residual weighted risk from 660 to 593, an observed change of −67 (10.2% lower), and raised critical-error capture by 7.4 percentage points. Averaging the candidate-minus-baseline differences over 1,000 paired bootstrap samples gave −74.768 (95% CI −133.0 to −13.95).
 
 ## Run Local Qualification
 
