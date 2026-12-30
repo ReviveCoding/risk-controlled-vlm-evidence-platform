@@ -7,7 +7,9 @@
 
 Version: 0.7.1
 
-A reliability-first platform for converting document and VLM evidence into risk-aware automated decisions. The system validates evidence integrity, estimates operational risk, routes high-risk cases to constrained human review, and publishes auditable experiment artifacts.
+When only one in five document decisions can receive human review, which errors should reviewers see first? The system verifies the evidence behind each decision and uses calibrated risk to rank cases for review.
+
+On 1,080 held-out synthetic cases with simulated VLM errors, the learned router reduced residual weighted risk from 660 to 593 versus a handcrafted rule at 20% review capacity. Critical-error capture rose from 41.56% to 48.92%. [Held-out results](reports/final_run/public_evidence_summary.json)
 
 ## Core Capabilities
 
